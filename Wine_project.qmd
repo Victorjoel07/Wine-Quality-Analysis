@@ -1,0 +1,231 @@
+---
+title: "Wine Quality project"
+author: "Amandeep, Malinalli, Joel Victor"
+format: typst
+editor: visual
+---
+
+## Introduction
+
+This STAT 2000 group project examines how alcohol content and volatile acidity relate to white wine quality and compares the mean quality ratings of white and red wines. The datasets contain 4,898 white and 1,599 red Portuguese Vinho Verde wine samples, with 11 physicochemical measurements and one quality rating per sample. The data were obtained from the UCI Machine Learning Repository (Cortez et al., 2009).
+
+```{r}
+redwine <- read.csv("winequality-red.csv", sep = ";")
+whitewine <- read.csv("winequality-white.csv", sep = ";")
+```
+
+```{r}
+names(whitewine)
+```
+
+```{r}
+str(whitewine)
+```
+
+```{r}
+dim(whitewine)
+dim(redwine)
+```
+
+```{r}
+colSums(is.na(whitewine))
+colSums(is.na(redwine))
+```
+
+```{r}
+summary((whitewine))
+```
+
+## Quality check
+
+```{r}
+
+stem(whitewine$quality, scale = 2)
+
+```
+
+The summary statistics give a clearer overview of the quality ratings, including the mean, median, minimum, maximum and quartiles.
+
+```{r}
+summary(whitewine$quality)
+sd(whitewine$quality)
+```
+
+The mean is slightly below the median, but this alone does not establish the direction of skewness.
+
+```{r}
+hist(whitewine$quality)
+```
+
+The most frequent white wine quality score is 6.
+
+```{r}
+boxplot(whitewine$quality)
+```
+
+```{r}
+mean(whitewine$quality, trim = 0.1)
+```
+
+The small difference between the original mean and the 10% trimmed mean suggests that extreme values have a limited influence on the average quality rating.
+
+```{r}
+qqnorm(whitewine$quality, pch=1, frame = FALSE)
+qqline(whitewine$quality, lwd = 2)
+```
+
+## Comparing Alcohol with Quality
+
+```{r}
+plot(whitewine$alcohol, whitewine$quality)
+```
+
+```{r}
+library(ggplot2)
+ggplot(whitewine, aes(x = alcohol, y = quality)) + geom_jitter(width = 0.2, height = 0.2)
+```
+
+```{r}
+boxplot(whitewine$alcohol~whitewine$quality)
+```
+
+The boxplot makes the pattern clearer than the scatterplot. Median alcohol content generally increases from quality scores 5 to 9.
+
+```{r}
+cor(whitewine$alcohol, whitewine$quality)
+```
+
+The correlation coefficient of 0.4356 indicates a moderate positive linear relationship between alcohol content and white wine quality.
+
+```{r}
+cor.test(whitewine$quality, whitewine$alcohol, alternative = "greater")
+```
+
+Null hypothesis: $H_0: \rho = 0$
+
+Alternative hypothesis: $H_1: \rho > 0$
+
+Since the p-value is below 0.05, we reject the null hypothesis. Higher alcohol content is statistically significantly associated with higher white wine quality.
+
+## Comparing Volatile Acidity with Quality
+
+```{r}
+plot(whitewine$quality, whitewine$volatile.acidity)
+```
+
+The scatterplot suggests a negative association between volatile acidity and quality.
+
+```{r}
+ggplot(whitewine, aes(x = volatile.acidity, y = quality)) + geom_jitter(width = 0.2, height = 0.2)
+```
+
+```{r}
+boxplot(whitewine$volatile.acidity ~ whitewine$quality)
+```
+
+The boxplot shows that wines rated 4 generally have higher median volatile acidity than those rated 6 or 7.
+
+```{r}
+cor(whitewine$volatile.acidity, whitewine$quality)
+```
+
+The correlation coefficient of -0.1947 indicates a weak negative linear relationship between volatile acidity and white wine quality.
+
+```{r}
+cor.test(whitewine$quality, whitewine$volatile.acidity, alternative = "less")
+```
+
+Null hypothesis: $H_0: \rho = 0$
+
+Alternative hypothesis: $H_1: \rho < 0$
+
+Since the p-value is below 0.05, we reject the null hypothesis. The negative association is statistically significant, but its strength is weak.
+
+## Regression in White Wine
+
+```{r}
+lm(quality ~ alcohol, data = whitewine)
+lm(quality ~ volatile.acidity, data = whitewine)
+lm(quality ~ pH, data = whitewine)
+lm(quality ~ residual.sugar, data = whitewine)
+
+
+```
+
+```{r}
+va <- lm(quality ~ volatile.acidity, data = whitewine)
+
+summary(va)
+confint(va)
+```
+
+```{r}
+alc <- lm(quality ~ alcohol, data = whitewine)
+#plot(alc)
+confint(alc)
+
+summary(alc)
+
+shapiro.test(rstandard(alc))
+```
+
+A one-percentage-point increase in alcohol content is associated with an estimated increase of 0.3135 points in predicted white wine quality. The 95% confidence interval for the population slope is (0.2953, 0.3316). Alcohol explains approximately 19% of the observed variation in quality, while the volatile acidity model explains approximately 4%. The intercept at zero alcohol is outside the observed range and should not be interpreted practically. The standardized residuals depart from normality, so regression inference should be interpreted carefully.
+
+## White Wine vs. Red Wine Quality
+
+```{r}
+boxplot(whitewine$quality, main = "White wine quality")
+boxplot(redwine$quality, main = "Red wine quality")
+```
+
+Both wine types contain potential outliers and have the same median quality score of 6.
+
+```{r}
+summary(whitewine$quality)
+sd(whitewine$quality)
+summary(redwine$quality)
+sd(redwine$quality)
+```
+
+White wine has a slightly greater spread than red wine, as reflected in its standard deviation and range. The maximum quality scores are 9 and 8, respectively.
+
+```{r}
+t.test(whitewine$quality, redwine$quality, alternative = "two.sided")
+```
+
+Null hypothesis: $H_0: \mu_{white} = \mu_{red}$
+
+Alternative hypothesis: $H_1: \mu_{white} \neq \mu_{red}$
+
+Since the p-value is below 0.05, we reject the null hypothesis. The two-sided Welch t-test provides evidence of a difference between the population mean quality ratings. White wine has a mean rating of 5.8779 compared with 5.6360 for red wine. The difference of approximately 0.242 points is statistically significant but small in practical terms.
+
+## Checking Normality for Both Red and White Wine
+
+```{r}
+qqnorm(whitewine$quality, main = "White wine quality");
+qqline(whitewine$quality);
+
+qqnorm(redwine$quality, main = "Red wine quality")
+qqline(redwine$quality)
+```
+
+The Q-Q plots suggest that quality ratings in both wine types depart from normality.
+
+```{r}
+shapiro.test(whitewine$quality)
+shapiro.test(redwine$quality)
+```
+
+Both Shapiro-Wilk tests give p-values below 0.05, providing evidence against normality. The large sample sizes support the use of Welch’s t-test, provided observations are independent. Other statistical inferences should be interpreted with care.
+
+## Conclusion
+
+-   White wine has slightly greater variability than red wine.
+-   Alcohol content has a moderate positive association with white wine quality.
+-   Volatile acidity has a weak negative association with white wine quality.
+-   White wine has a slightly higher mean quality rating than red wine; the difference is statistically significant but small.
+-   Alcohol explains more variation in white wine quality than volatile acidity. These findings concern the observed Vinho Verde wines and do not establish cause and effect.
+
+## Reference
+
+Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J. (2009). *Wine quality* \[Dataset\]. UCI Machine Learning Repository. <https://doi.org/10.24432/C56S3T>

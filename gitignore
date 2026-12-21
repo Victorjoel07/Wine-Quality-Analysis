@@ -1,0 +1,14 @@
+# R session and RStudio files
+.RData
+.Rhistory
+.Rproj.user/
+.Ruserdata
+
+# Quarto temporary files and caches
+.quarto/
+*_cache/
+*_files/
+
+# Operating system files
+.DS_Store
+Thumbs.db
